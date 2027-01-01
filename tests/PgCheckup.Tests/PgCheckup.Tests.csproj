@@ -21,4 +21,8 @@
     <ProjectReference Include="..\..\src\PgCheckup\PgCheckup.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\demo\*.sql" LinkBase="demo" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
