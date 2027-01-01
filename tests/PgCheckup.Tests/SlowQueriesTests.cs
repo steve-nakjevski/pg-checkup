@@ -48,7 +48,7 @@ public class SlowQueriesTests(PostgresFixture postgres, DemoDatabase demo) : ICl
             ["select pg_sleep($1), $2", "select pg_sleep($1)"],
             findings.Select(f => f.Subject.Replace("/* page:home */ ", "")));
         Assert.Contains("5 times", findings[0].Problem);
-        Assert.Empty(await demo.RunInPsqlAsync(findings[0].Sql));
+        Assert.Empty(await demo.RunInPsqlAsync(findings[0].Sql!));
     }
 
     [Fact]

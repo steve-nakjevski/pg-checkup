@@ -62,6 +62,11 @@ internal static class ConsoleReport
             output.WriteLine(finding.Subject);
             output.WriteLine($"  Problem: {finding.Problem}");
             output.WriteLine($"  Why it matters: {finding.Why}");
+            if (finding.Sql is null)
+            {
+                continue;
+            }
+
             output.WriteLine("  SQL to review before running:");
             foreach (var line in finding.Sql.ReplaceLineEndings("\n").Split('\n'))
             {

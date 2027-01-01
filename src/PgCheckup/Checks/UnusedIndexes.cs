@@ -18,11 +18,24 @@ public static class UnusedIndexes
             var table = row.GetString(1);
             var isPartitioned = row.GetBoolean(2);
             var size = row.GetString(3);
+            var neededBy = row.IsDBNull(4) ? null : row.GetString(4);
+
+            var problem = $"No query used this index on {table} since the statistics were last reset. "
+                + $"The index size is {size}.";
+
+            if (neededBy is not null)
+            {
+                return new Finding(
+                    Subject: index,
+                    Problem: problem,
+                    Why: $"You should keep this index, because a foreign key needs it: {neededBy}. Without it, PostgreSQL "
+                        + $"reads all of {table} when a row that the foreign key points to is deleted or its key changes.",
+                    Sql: null);
+            }
 
             return new Finding(
                 Subject: index,
-                Problem: $"No query used this index on {table} since the statistics were last reset. "
-                    + $"The index size is {size}.",
+                Problem: problem,
                 Why: $"PostgreSQL has to keep the index up to date when {table} changes. "
                     + "That makes writes slower and takes disk space.",
                 Sql: $"""

@@ -150,7 +150,7 @@ public class DemoDatabaseTests(DemoDatabase demo) : IClassFixture<DemoDatabase>
 
         var drops = (await Checkup.RunAsync(session))
             .SelectMany(result => result.Findings)
-            .SelectMany(finding => finding.Sql.Split('\n'))
+            .SelectMany(finding => finding.Sql?.Split('\n') ?? [])
             .Where(line => line.StartsWith("drop index") && line.Contains("category"));
 
         Assert.Equal($"drop index concurrently public.{unused};", Assert.Single(drops));

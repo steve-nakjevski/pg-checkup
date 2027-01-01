@@ -73,6 +73,19 @@ public class AppTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Prints_no_sql_for_an_index_that_must_stay()
+    {
+        var (exitCode, output, _) = await RunAsync([await postgres.CreateDatabaseAsync(
+            PlantedProblem + "create index orders_customer on orders (customer_id);")]);
+
+        Assert.Equal(0, exitCode);
+        var unusedIndexes = Sections(output)["Unused indexes"];
+        Assert.Contains("public.orders_customer", unusedIndexes);
+        Assert.DoesNotContain("SQL to review", unusedIndexes);
+        Assert.DoesNotContain("drop index", unusedIndexes);
+    }
+
+    [Fact]
     public async Task Prints_sizes_as_information()
     {
         var (_, output, _) = await RunAsync([await postgres.CreateDatabaseAsync(

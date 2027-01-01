@@ -127,7 +127,7 @@ public class DuplicateIndexesTests(PostgresFixture postgres)
         var finding = Assert.Single(await RunAsync(connectionString));
         Assert.Equal("public.b", finding.Subject);
 
-        await PostgresFixture.ExecuteAsync(connectionString, finding.Sql);
+        await PostgresFixture.ExecuteAsync(connectionString, finding.Sql!);
         Assert.Empty(await RunAsync(connectionString));
     }
 
