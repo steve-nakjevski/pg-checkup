@@ -2,6 +2,19 @@
 
 A small command line health check for PostgreSQL. It only reads and never changes the database.
 
+It looks for:
+
+- slow queries
+- unused indexes
+- duplicate indexes
+- foreign keys without an index
+- tables with many dead rows
+- the largest tables and indexes
+
+Each problem comes with the reason it matters and SQL to review before you run it.
+
+The slow query check needs the `pg_stat_statements` extension. Without it, the report says how to turn it on.
+
 ## Try it on the demo database
 
 You need Docker and the .NET 11 SDK.
@@ -13,7 +26,7 @@ You need Docker and the .NET 11 SDK.
    docker compose up --wait
    ```
 
-3. Run the check with the same password.
+3. Run the checks with the same password.
 
    ```
    dotnet run --project src/PgCheckup -- "Host=localhost;Port=5433;Database=shop;Username=postgres;Password=..."

@@ -106,7 +106,7 @@ public class ForeignKeysWithoutIndexTests(PostgresFixture postgres)
         var finding = Assert.Single(await RunAsync(connectionString));
         Assert.StartsWith("public.orders ", finding.Subject);
 
-        await PostgresFixture.ExecuteAsync(connectionString, finding.Sql);
+        await PostgresFixture.ExecuteAsync(connectionString, finding.Sql!);
         Assert.Empty(await RunAsync(connectionString));
     }
 
@@ -125,12 +125,12 @@ public class ForeignKeysWithoutIndexTests(PostgresFixture postgres)
         Assert.Equal(["public.b_large (customer_id)", "public.a_small (customer_id)"], findings.Select(f => f.Subject));
     }
 
-    private async Task<List<Finding>> CheckAsync(string setupSql) =>
+    private async Task<IReadOnlyList<Finding>> CheckAsync(string setupSql) =>
         await RunAsync(await postgres.CreateDatabaseAsync(setupSql));
 
-    private static async Task<List<Finding>> RunAsync(string connectionString)
+    private static async Task<IReadOnlyList<Finding>> RunAsync(string connectionString)
     {
         await using var session = await ReadOnlySession.OpenAsync(connectionString);
-        return await ForeignKeysWithoutIndex.RunAsync(session);
+        return (await ForeignKeysWithoutIndex.RunAsync(session)).Findings;
     }
 }

@@ -31,7 +31,10 @@ public sealed class ReadOnlySession : IAsyncDisposable
 
     public async Task<List<T>> QueryAsync<T>(string sql, Func<NpgsqlDataReader, T> map)
     {
-        await using var command = new NpgsqlCommand(sql, _connection);
+        // The comment lets the slow query check leave out the queries of this program.
+        // PostgreSQL 18 does not record a comment in front of a query or after the semicolon.
+        var markedSql = sql.TrimEnd().TrimEnd(';') + "\n/* pg-checkup */";
+        await using var command = new NpgsqlCommand(markedSql, _connection);
         await using var reader = await command.ExecuteReaderAsync();
 
         var rows = new List<T>();

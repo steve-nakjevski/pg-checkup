@@ -4,8 +4,9 @@ public static class ForeignKeysWithoutIndex
 {
     public const string Title = "Foreign keys without an index";
 
-    public static Task<List<Finding>> RunAsync(ReadOnlySession session) =>
-        session.QueryAsync(SqlFile.Read("foreign_keys_without_index.sql"), row =>
+    public static async Task<CheckResult> RunAsync(ReadOnlySession session)
+    {
+        var findings = await session.QueryAsync(SqlFile.Read("foreign_keys_without_index.sql"), row =>
         {
             var table = row.GetString(0);
             var constraint = row.GetString(1);
@@ -29,4 +30,7 @@ public static class ForeignKeysWithoutIndex
                     + "to look for matching rows. Joins between the two tables can be slow too.",
                 Sql: sql);
         });
+
+        return new CheckResult(Title) { Findings = findings };
+    }
 }

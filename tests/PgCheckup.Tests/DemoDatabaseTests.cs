@@ -23,6 +23,16 @@ public sealed class DemoDatabase : IAsyncLifetime
     public async ValueTask InitializeAsync() => await _container.StartAsync();
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
+
+    /// <summary>Creates an empty database on the demo server and returns its connection string.</summary>
+    public async Task<string> CreateDatabaseAsync(string name)
+    {
+        await PostgresFixture.ExecuteAsync(ConnectionString, $"create database {name}");
+        return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = name }.ConnectionString;
+    }
+
+    /// <summary>Runs SQL the way a person would, and returns the errors.</summary>
+    public async Task<string> RunInPsqlAsync(string sql) => (await _container.ExecScriptAsync(sql)).Stderr;
 }
 
 /// <summary>Makes sure the demo has the problems it promises, and healthy tables next to them.</summary>
@@ -33,7 +43,7 @@ public class DemoDatabaseTests(DemoDatabase demo) : IClassFixture<DemoDatabase>
     {
         await using var session = await ReadOnlySession.OpenAsync(demo.ConnectionString);
 
-        var finding = Assert.Single(await ForeignKeysWithoutIndex.RunAsync(session));
+        var finding = Assert.Single((await ForeignKeysWithoutIndex.RunAsync(session)).Findings);
 
         Assert.Equal("public.order_items (order_id)", finding.Subject);
     }
@@ -110,6 +120,43 @@ public class DemoDatabaseTests(DemoDatabase demo) : IClassFixture<DemoDatabase>
 
         Assert.Equal("page_views true", sizes[0]);
     }
+
+    [Fact]
+    public async Task The_report_finds_every_planted_problem()
+    {
+        await using var session = await ReadOnlySession.OpenAsync(demo.ConnectionString);
+
+        var results = (await Checkup.RunAsync(session)).ToDictionary(result => result.Title);
+
+        var slow = results[SlowQueries.Title].Findings;
+        Assert.Contains(slow, finding => finding.Subject.Contains("page_views"));
+        Assert.DoesNotContain(slow, finding => finding.Subject.Contains("from customers"));
+        Assert.Equal(["public.orders_status_idx"], Subjects(results[UnusedIndexes.Title]));
+        Assert.Single(results[DuplicateIndexes.Title].Findings);
+        Assert.Equal(["public.order_items (order_id)"], Subjects(results[ForeignKeysWithoutIndex.Title]));
+        Assert.Equal(["public.carts"], Subjects(results[DeadRows.Title]));
+        Assert.Equal("public.page_views", results[LargestTablesAndIndexes.Title].Facts[0].Subject);
+    }
+
+    [Fact]
+    public async Task The_report_suggests_dropping_only_the_unused_one_of_the_two_identical_indexes()
+    {
+        var unused = Assert.Single(await QueryAsync(
+            """
+            select indexrelname::text from pg_stat_user_indexes
+            where idx_scan = 0 and indexrelname in ('products_category_idx', 'products_by_category')
+            """));
+        await using var session = await ReadOnlySession.OpenAsync(demo.ConnectionString);
+
+        var drops = (await Checkup.RunAsync(session))
+            .SelectMany(result => result.Findings)
+            .SelectMany(finding => finding.Sql?.Split('\n') ?? [])
+            .Where(line => line.StartsWith("drop index") && line.Contains("category"));
+
+        Assert.Equal($"drop index concurrently public.{unused};", Assert.Single(drops));
+    }
+
+    private static IEnumerable<string> Subjects(CheckResult result) => result.Findings.Select(finding => finding.Subject);
 
     private async Task<List<string>> QueryAsync(string sql)
     {
