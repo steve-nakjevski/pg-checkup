@@ -1,6 +1,5 @@
 using System.Net.Sockets;
 using Npgsql;
-using PgCheckup.Checks;
 
 namespace PgCheckup;
 
@@ -28,8 +27,7 @@ public static class App
         try
         {
             await using var session = await ReadOnlySession.OpenAsync(connectionString);
-            var findings = await ForeignKeysWithoutIndex.RunAsync(session);
-            ConsoleReport.Write(output, ForeignKeysWithoutIndex.Title, findings);
+            ConsoleReport.Write(output, await Checkup.RunAsync(session));
             return 0;
         }
         catch (ArgumentException)

@@ -6,3 +6,6 @@ namespace PgCheckup;
 /// <param name="Why">Why it matters.</param>
 /// <param name="Sql">SQL to review before running.</param>
 public sealed record Finding(string Subject, string Problem, string Why, string Sql);
+
+/// <summary>Something good to know that is not a problem, such as the size of a table.</summary>
+public sealed record Fact(string Subject, string Detail);
