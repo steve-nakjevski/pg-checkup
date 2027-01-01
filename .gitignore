@@ -1,0 +1,24 @@
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+*.local.json
+
+# Generated reports
+pg-checkup-report*.html
+
+# Operating system
+.DS_Store
+Thumbs.db
