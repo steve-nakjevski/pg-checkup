@@ -5,6 +5,8 @@ namespace PgCheckup.Tests;
 
 public class HtmlReportTests
 {
+    private const string ProjectUrl = "https://github.com/steve-nakjevski/pg-checkup";
+
     private static readonly Finding Problem = new("public.orders", "It is broken.", "It makes things slow.", "fix orders;");
 
     private static readonly Finding Keep = new("public.needed", "Nothing used it.", "You should keep this index.", null);
@@ -170,7 +172,17 @@ public class HtmlReportTests
         Assert.Empty(Parse(html).QuerySelectorAll("link, [src]"));
         Assert.DoesNotContain("url(", html);
         Assert.DoesNotContain("@import", html);
-        Assert.DoesNotContain("http", html);
+        // The link to the project loads nothing until someone clicks it.
+        Assert.DoesNotContain("http", html.Replace($"<a href=\"{ProjectUrl}\">", ""));
+    }
+
+    [Fact]
+    public void Links_to_the_project_in_the_footer()
+    {
+        var link = Render(Check("Dead rows")).QuerySelector($"footer a[href='{ProjectUrl}']");
+
+        Assert.NotNull(link);
+        Assert.Contains("GitHub", link.TextContent);
     }
 
     [Fact]

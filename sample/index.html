@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shop: pg-checkup report</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #11181e);
+  --ink: light-dark(#15212b, #e6edf2);
+  --soft: light-dark(#51616e, #a3b3bf);
+  --line: light-dark(#d9e0e6, #2c3943);
+  --tint: light-dark(#f1f5f8, #1a242c);
+  --field: light-dark(#2f6391, #1d4163);
+  --link: light-dark(#2a5b87, #8fc0e8);
+  --high: light-dark(#c9301c, #ff7a66);
+  --medium: light-dark(#b56a00, #f0ab3c);
+  --low: light-dark(#4b7496, #86b0d1);
+  --good: light-dark(#23794a, #62c48d);
+  --code: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; }
+h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--medium); outline-offset: 2px; }
+.page { max-width: 1160px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+/* The top: the result on the left, the list of checks on the right. */
+header { background: var(--field); color: #ffffff; padding: clamp(24px, 5vw, 64px) 0; }
+header .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(32px, 6vw, 88px); align-items: center; }
+.product { font: 600 15px/1.4 var(--code); }
+h1 { margin: 12px 0 20px; font-size: clamp(34px, 5vw, 56px); line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 28px; font-size: 18px; font-weight: 600; }
+.counts li { display: flex; align-items: center; gap: 8px; }
+.counts .meter { color: #ffffff; }
+dl { display: grid; gap: 4px; font-size: 15px; }
+dl div { display: flex; gap: 12px; }
+dt { flex: none; width: 76px; opacity: 0.85; }
+dd { overflow-wrap: anywhere; }
+
+nav { background: var(--paper); border-radius: 10px; padding: 8px 0; box-shadow: 0 12px 32px rgb(0 0 0 / 0.2); }
+nav a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; padding: 8px 20px; color: var(--ink); text-decoration: none; }
+nav a + a { border-top: 1px solid var(--line); }
+nav a:hover .name { text-decoration: underline; }
+nav a:focus-visible { outline-offset: -3px; border-radius: 8px; }
+.name { font-weight: 600; }
+.status { color: var(--soft); font-size: 15px; text-align: right; }
+
+/* The signs in front of a check. */
+.meter { display: inline-flex; align-items: flex-end; gap: 3px; width: 21px; height: 20px; flex: none; }
+.meter i { flex: 1; border-radius: 1px; background: currentColor; opacity: 0.25; }
+.meter i:nth-child(1) { height: 40%; }
+.meter i:nth-child(2) { height: 70%; }
+.meter i:nth-child(3) { height: 100%; }
+.low i:nth-child(1), .medium i:nth-child(-n+2), .high i { opacity: 1; }
+.high { color: var(--high); }
+.medium { color: var(--medium); }
+.low { color: var(--low); }
+.mark { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border: 2px solid; border-radius: 50%; font-size: 13px; font-weight: 700; line-height: 1; }
+.good { color: var(--good); }
+.info { color: var(--soft); }
+.unknown { color: var(--ink); border-style: dashed; }
+
+/* The checks. */
+main.page { padding-bottom: 64px; }
+section { padding-top: 48px; scroll-margin-top: -16px; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+.heading h2 { font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; }
+.heading p { margin-left: auto; color: var(--soft); }
+.notes { margin-top: 16px; padding: 12px 16px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+.notes li + li { margin-top: 6px; }
+.not-checked { max-width: 75ch; margin-top: 16px; overflow-wrap: anywhere; }
+
+article { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px 40px; align-items: start; padding: 24px 0; }
+article + article { border-top: 1px solid var(--line); }
+h3, .subject { font: 600 16px/1.45 var(--code); overflow-wrap: anywhere; }
+article p { margin-top: 8px; overflow-wrap: anywhere; }
+.why { color: var(--soft); }
+article .keep { margin: 0; padding: 12px 16px; border: 1px solid var(--good); border-radius: 8px; color: var(--good); font-weight: 600; }
+
+.sql { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--tint); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-left: 16px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+button { flex: none; min-width: 88px; min-height: 44px; padding: 0 16px; border: 0; border-left: 1px solid var(--line); background: var(--paper); color: var(--link); font: 600 15px/1 system-ui, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+button:hover { background: var(--field); color: #ffffff; }
+button:focus-visible, pre:focus-visible { outline-offset: -3px; }
+pre { max-height: 420px; overflow: auto; padding: 14px 16px; font: 14px/1.6 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+code { font: inherit; }
+/* Some code fonts join characters such as <> into one sign. */
+h3, .subject, code { font-variant-ligatures: none; }
+code span { color: var(--soft); }
+
+.facts li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 88px minmax(0, 4fr); gap: 2px 20px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.detail { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+.size { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.share { height: 12px; }
+.share span { display: block; height: 100%; border-radius: 2px; background: var(--low); }
+
+footer { padding: 36px 0 48px; background: var(--tint); }
+footer h2 { margin-bottom: 12px; font-size: 20px; }
+footer li { max-width: 75ch; margin-bottom: 6px; }
+footer p { margin-top: 20px; }
+footer .project { font-size: 14px; }
+
+@media (max-width: 820px) {
+  header .page, article { grid-template-columns: minmax(0, 1fr); }
+  .counts { margin-bottom: 20px; }
+}
+
+@media (max-width: 560px) {
+  nav a { padding: 8px 14px; gap: 10px; }
+  section { padding-top: 36px; }
+  .heading h2 { flex: 1; font-size: 23px; }
+  .heading p { flex-basis: 100%; margin-left: 0; }
+  .facts li { grid-template-columns: minmax(0, 1fr) auto; }
+  .facts .size { grid-area: 1 / 2; }
+  .facts .detail { grid-area: 2 / 1 / auto / span 2; }
+  .facts .share { grid-area: 3 / 1 / auto / span 2; height: 8px; }
+}
+
+@media print {
+  button { display: none; }
+  pre { max-height: none; }
+  article { break-inside: avoid; }
+}
+
+</style>
+</head>
+<body>
+<header id="top">
+<div class="page">
+<div class="result">
+<p class="product">pg-checkup</p>
+<h1>5 problems found</h1>
+<ul class="counts">
+<li><span class="meter high" aria-hidden="true"><i></i><i></i><i></i></span>2 high</li><li><span class="meter medium" aria-hidden="true"><i></i><i></i><i></i></span>2 medium</li><li><span class="meter low" aria-hidden="true"><i></i><i></i><i></i></span>1 low</li>
+</ul>
+<dl>
+<div><dt>Database</dt><dd>shop</dd></div>
+<div><dt>Server</dt><dd>PostgreSQL 18.7</dd></div>
+<div><dt>Checked</dt><dd>2027-01-01 at 22:48 UTC</dd></div>
+</dl>
+</div>
+<nav aria-label="Summary">
+<a href="#slow-queries"><span class="meter high" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">Slow queries</span> <span class="status">1 problem</span></a>
+<a href="#foreign-keys-without-an-index"><span class="meter high" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">Foreign keys without an index</span> <span class="status">1 problem</span></a>
+<a href="#duplicate-indexes"><span class="meter medium" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">Duplicate indexes</span> <span class="status">1 problem</span></a>
+<a href="#tables-with-many-dead-rows"><span class="meter medium" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">Tables with many dead rows</span> <span class="status">1 problem</span></a>
+<a href="#unused-indexes"><span class="meter low" aria-hidden="true"><i></i><i></i><i></i></span><span class="name">Unused indexes</span> <span class="status">1 problem</span></a>
+<a href="#largest-tables-and-indexes"><span class="mark info" aria-hidden="true">i</span><span class="name">Largest tables and indexes</span> <span class="status">Information</span></a>
+
+</nav>
+</div>
+</header>
+<main class="page">
+<section id="slow-queries">
+<div class="heading">
+<span class="meter high" aria-hidden="true"><i></i><i></i><i></i></span><h2>Slow queries</h2>
+<p>1 problem, high importance</p>
+</div>
+
+
+<article>
+<div>
+<h3>select count(*) from page_<wbr>views where referrer ilike $1</h3>
+<p>This query ran 20 times and took 274 ms on average, 5.5 seconds in total.</p>
+<p class="why">Users wait for a slow query, and it keeps the server busy. Often an index or a small change helps.</p>
+</div>
+<div class="sql">
+<div class="bar"><span>SQL to review before running</span><button type="button" aria-live="polite" hidden>Copy</button></div>
+<pre tabindex="0"><code><span>-- This shows how PostgreSQL would run the query. It does not run it.</span>
+<span>-- Use psql. Some other tools do not accept $1 in a query.</span>
+<span>-- Before PostgreSQL 16, leave out (generic_plan) and replace $1, $2 and so on with real values.</span>
+explain (generic_plan)
+select count(*) from page_views where referrer ilike $1
+;</code></pre>
+</div>
+</article>
+
+
+</section>
+<section id="foreign-keys-without-an-index">
+<div class="heading">
+<span class="meter high" aria-hidden="true"><i></i><i></i><i></i></span><h2>Foreign keys without an index</h2>
+<p>1 problem, high importance</p>
+</div>
+
+
+<article>
+<div>
+<h3>public.order_<wbr>items (order_<wbr>id)</h3>
+<p>The foreign key order_items_order_id_fkey has no index on its columns. The table size is 6520 kB.</p>
+<p class="why">When a row in public.orders is deleted or its key changes, PostgreSQL reads all of public.order_items to look for matching rows. Joins between the two tables can be slow too.</p>
+</div>
+<div class="sql">
+<div class="bar"><span>SQL to review before running</span><button type="button" aria-live="polite" hidden>Copy</button></div>
+<pre tabindex="0"><code>create index concurrently on public.order_items (order_id);</code></pre>
+</div>
+</article>
+
+
+</section>
+<section id="duplicate-indexes">
+<div class="heading">
+<span class="meter medium" aria-hidden="true"><i></i><i></i><i></i></span><h2>Duplicate indexes</h2>
+<p>1 problem, medium importance</p>
+</div>
+
+
+<article>
+<div>
+<h3>public.products_<wbr>category_<wbr>idx</h3>
+<p>This index on public.products does the same job as public.products_by_category. The index size is 40 kB.</p>
+<p class="why">PostgreSQL has to keep both indexes up to date when public.products changes, but one is enough.</p>
+</div>
+<div class="sql">
+<div class="bar"><span>SQL to review before running</span><button type="button" aria-live="polite" hidden>Copy</button></div>
+<pre tabindex="0"><code><span>-- Keep public.products_by_category. Drop only this one.</span>
+drop index concurrently public.products_category_idx;</code></pre>
+</div>
+</article>
+
+
+</section>
+<section id="tables-with-many-dead-rows">
+<div class="heading">
+<span class="meter medium" aria-hidden="true"><i></i><i></i><i></i></span><h2>Tables with many dead rows</h2>
+<p>1 problem, medium importance</p>
+</div>
+
+
+<article>
+<div>
+<h3>public.carts</h3>
+<p>The table has about 30,000 dead rows and 30,000 live rows. Autovacuum is off for this table, so nothing cleans them up.</p>
+<p class="why">An update or delete leaves the old row behind until a vacuum cleans it up. Until then it takes disk space, and queries have to read past it.</p>
+</div>
+<div class="sql">
+<div class="bar"><span>SQL to review before running</span><button type="button" aria-live="polite" hidden>Copy</button></div>
+<pre tabindex="0"><code>vacuum (analyze) public.carts;
+<span>-- Turn autovacuum on again, or the dead rows come back.</span>
+alter table public.carts reset (autovacuum_enabled);</code></pre>
+</div>
+</article>
+
+
+</section>
+<section id="unused-indexes">
+<div class="heading">
+<span class="meter low" aria-hidden="true"><i></i><i></i><i></i></span><h2>Unused indexes</h2>
+<p>1 problem, low importance</p>
+</div>
+
+<ul class="notes"><li>The statistics were last reset on 2027-01-01 at 22:48 UTC. Use from before that is not counted.</li><li>These numbers are from this server only. An index that looks unused here may be used on a replica.</li><li>An index with an identical twin is not listed here. See the duplicate indexes.</li></ul>
+<article>
+<div>
+<h3>public.orders_<wbr>status_<wbr>idx</h3>
+<p>No query used this index on public.orders since the statistics were last reset. The index size is 336 kB.</p>
+<p class="why">PostgreSQL has to keep the index up to date when public.orders changes. That makes writes slower and takes disk space.</p>
+</div>
+<div class="sql">
+<div class="bar"><span>SQL to review before running</span><button type="button" aria-live="polite" hidden>Copy</button></div>
+<pre tabindex="0"><code><span>-- First make sure that no replica uses this index.</span>
+drop index concurrently public.orders_status_idx;</code></pre>
+</div>
+</article>
+
+
+</section>
+<section id="largest-tables-and-indexes">
+<div class="heading">
+<span class="mark info" aria-hidden="true">i</span><h2>Largest tables and indexes</h2>
+<p>Information</p>
+</div>
+
+<ul class="notes"><li>This is information, not a problem. The size of a table does not include its indexes.</li></ul>
+
+<ol class="facts"><li>
+<span class="subject">public.page_<wbr>views</span> <span class="detail">table</span> <span class="size">42 MB</span>
+<span class="share"><span style="width:100%"></span></span>
+</li>
+<li>
+<span class="subject">public.page_<wbr>views_<wbr>pkey</span> <span class="detail">index on public.page_<wbr>views</span> <span class="size">8792 kB</span>
+<span class="share"><span style="width:20%"></span></span>
+</li>
+<li>
+<span class="subject">public.order_<wbr>items</span> <span class="detail">table</span> <span class="size">6520 kB</span>
+<span class="share"><span style="width:15%"></span></span>
+</li>
+<li>
+<span class="subject">public.order_<wbr>items_<wbr>pkey</span> <span class="detail">index on public.order_<wbr>items</span> <span class="size">3312 kB</span>
+<span class="share"><span style="width:7%"></span></span>
+</li>
+<li>
+<span class="subject">public.orders</span> <span class="detail">table</span> <span class="size">2696 kB</span>
+<span class="share"><span style="width:6%"></span></span>
+</li>
+<li>
+<span class="subject">public.carts</span> <span class="detail">table</span> <span class="size">2632 kB</span>
+<span class="share"><span style="width:6%"></span></span>
+</li>
+<li>
+<span class="subject">public.carts_<wbr>pkey</span> <span class="detail">index on public.carts</span> <span class="size">2200 kB</span>
+<span class="share"><span style="width:5%"></span></span>
+</li>
+<li>
+<span class="subject">public.order_<wbr>items_<wbr>product_<wbr>id_<wbr>idx</span> <span class="detail">index on public.order_<wbr>items</span> <span class="size">1424 kB</span>
+<span class="share"><span style="width:3%"></span></span>
+</li>
+<li>
+<span class="subject">public.orders_<wbr>pkey</span> <span class="detail">index on public.orders</span> <span class="size">1112 kB</span>
+<span class="share"><span style="width:2%"></span></span>
+</li>
+<li>
+<span class="subject">public.carts_<wbr>customer_<wbr>id_<wbr>idx</span> <span class="detail">index on public.carts</span> <span class="size">888 kB</span>
+<span class="share"><span style="width:2%"></span></span>
+</li>
+</ol>
+</section>
+
+</main>
+<footer>
+<div class="page">
+<h2>Before you act on this report</h2>
+<ul>
+<li>pg-checkup only reads. It changed nothing in this database.</li>
+<li>Review each SQL statement before you run it, and try it on a test database first.</li>
+<li>This report can contain private data, such as the text of your queries. Read it before you share it.</li>
+</ul>
+<p><a href="#top">Back to the summary</a></p>
+<p class="project"><a href="https://github.com/steve-nakjevski/pg-checkup">pg-checkup on GitHub</a></p>
+</div>
+</footer>
+<script>
+for (const button of document.querySelectorAll('.sql button')) {
+  const code = button.closest('.sql').querySelector('code');
+  let timer;
+
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+    } catch {
+      // Some browsers do not allow this for a file on disk. Try the old way. If that fails too, the text stays selected.
+      getSelection().selectAllChildren(code);
+      copied = document.execCommand('copy');
+    }
+
+    button.textContent = copied ? 'Copied' : 'Selected';
+    clearTimeout(timer);
+    timer = setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+  });
+}
+
+</script>
+</body>
+</html>

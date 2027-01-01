@@ -26,6 +26,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         var connectionString = new NpgsqlConnectionStringBuilder(_container.GetConnectionString())
         {
             Database = name,
+            // Npgsql would keep a connection open for every database, until the server has none left.
+            Pooling = false,
         }.ConnectionString;
         await ExecuteAsync(connectionString, setupSql);
         return connectionString;
