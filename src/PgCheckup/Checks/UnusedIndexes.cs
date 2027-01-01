@@ -9,10 +9,10 @@ public static class UnusedIndexes
     public static async Task<CheckResult> RunAsync(ReadOnlySession session)
     {
         var lastReset = await session.QueryAsync(
-            SqlFile.Read("statistics_reset.sql"),
+            EmbeddedFile.Read("statistics_reset.sql"),
             row => row.IsDBNull(0) ? (DateTime?)null : row.GetDateTime(0));
 
-        var findings = await session.QueryAsync(SqlFile.Read("unused_indexes.sql"), row =>
+        var findings = await session.QueryAsync(EmbeddedFile.Read("unused_indexes.sql"), row =>
         {
             var index = row.GetString(0);
             var table = row.GetString(1);
@@ -44,7 +44,7 @@ public static class UnusedIndexes
                     """);
         });
 
-        return new CheckResult(Title)
+        return new CheckResult(Title, Importance.Low)
         {
             Findings = findings,
             Notes =

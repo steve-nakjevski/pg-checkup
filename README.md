@@ -1,6 +1,7 @@
 # pg-checkup
 
 A small command line health check for PostgreSQL. It only reads and never changes the database.
+It writes one HTML report that you can open in any browser, also on a phone.
 
 It looks for:
 
@@ -32,7 +33,10 @@ You need Docker and the .NET 11 SDK.
    dotnet run --project src/PgCheckup -- "Host=localhost;Port=5433;Database=shop;Username=postgres;Password=..."
    ```
 
-4. Remove the demo when you are done.
+4. Open `pg-checkup-report.html` in a browser. It is in the folder where you ran the command.
+   The next run replaces it.
+
+5. Remove the demo when you are done.
 
    ```
    docker compose down
@@ -40,3 +44,7 @@ You need Docker and the .NET 11 SDK.
 
 The demo keeps its data in memory. Every start gives a fresh copy.
 If port 5433 is taken, change `DEMO_PORT` in `.env`.
+
+## Before you share a report
+
+A report can contain private data, such as table names and the text of your queries. Read it first.

@@ -2,7 +2,7 @@ using PgCheckup.Checks;
 
 namespace PgCheckup;
 
-/// <summary>Runs all checks, in the order of the report.</summary>
+/// <summary>Runs all checks. The report puts the most important problems first.</summary>
 public static class Checkup
 {
     public static async Task<List<CheckResult>> RunAsync(ReadOnlySession session) =>

@@ -17,8 +17,10 @@ public class LargestTablesAndIndexesTests(PostgresFixture postgres)
             """);
 
         Assert.Equal(["public.b_large", "public.b_large_id", "public.a_small"], result.Facts.Select(f => f.Subject));
-        Assert.StartsWith("table, ", result.Facts[0].Detail);
-        Assert.StartsWith("index on public.b_large, ", result.Facts[1].Detail);
+        Assert.Equal("table", result.Facts[0].Detail);
+        Assert.Equal("index on public.b_large", result.Facts[1].Detail);
+        Assert.EndsWith(" kB", result.Facts[0].Size);
+        Assert.True(result.Facts[0].Bytes > result.Facts[1].Bytes);
     }
 
     [Fact]

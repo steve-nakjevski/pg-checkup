@@ -15,7 +15,7 @@ public static class App
 
     /// <summary>Runs the checks. Returns 0 when they ran, with or without findings, and 1 when they could not.</summary>
     public static async Task<int> RunAsync(
-        string[] args, string? connectionFromEnvironment, TextWriter output, TextWriter error)
+        string[] args, string? connectionFromEnvironment, string reportPath, TextWriter output, TextWriter error)
     {
         var connectionString = args.Length == 0 ? connectionFromEnvironment : args[0];
         if (args.Length > 1 || string.IsNullOrWhiteSpace(connectionString))
@@ -27,7 +27,9 @@ public static class App
         try
         {
             await using var session = await ReadOnlySession.OpenAsync(connectionString);
-            ConsoleReport.Write(output, await Checkup.RunAsync(session));
+            var report = await Report.CreateAsync(session);
+            await File.WriteAllTextAsync(reportPath, HtmlReport.Render(report));
+            WriteSummary(output, report, Path.GetFullPath(reportPath));
             return 0;
         }
         catch (ArgumentException)
@@ -44,5 +46,26 @@ public static class App
             error.WriteLine($"Could not check the database: {exception.Message}");
             return 1;
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"Could not write the report: {exception.Message}");
+            return 1;
+        }
+    }
+
+    private static void WriteSummary(TextWriter output, Report report, string reportPath)
+    {
+        output.WriteLine(report.Headline);
+        output.WriteLine();
+        foreach (var result in report.Results)
+        {
+            output.WriteLine($"  {result.Title,-32}{result.Status}");
+        }
+
+        output.WriteLine();
+        output.WriteLine("Open the report in a browser:");
+        output.WriteLine($"  {reportPath}");
+        output.WriteLine();
+        output.WriteLine("It can contain private data, such as the text of your queries. Read it before you share it.");
     }
 }

@@ -15,7 +15,8 @@ select
     quote_ident(n.nspname) || '.' || quote_ident(c.relname)   as name,
     quote_ident(n.nspname) || '.' || quote_ident(t.relname)   as table_of_index,
     c.relkind = 'm'                                           as is_materialized_view,
-    pg_size_pretty(sizes.bytes)                               as size
+    pg_size_pretty(sizes.bytes)                               as size,
+    sizes.bytes::bigint                                       as bytes
 from sizes
 join pg_class c on c.oid = sizes.oid
 join pg_namespace n on n.oid = c.relnamespace

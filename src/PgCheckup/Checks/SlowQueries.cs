@@ -11,12 +11,12 @@ public static class SlowQueries
     public static async Task<CheckResult> RunAsync(ReadOnlySession session)
     {
         var (isLoaded, isCreated, seesAllQueries) = (await session.QueryAsync(
-            SqlFile.Read("query_statistics.sql"),
+            EmbeddedFile.Read("query_statistics.sql"),
             row => (row.GetBoolean(0), row.GetBoolean(1), row.GetBoolean(2)))).Single();
 
         if (!isLoaded)
         {
-            return new CheckResult(Title)
+            return new CheckResult(Title, Importance.High)
             {
                 NotChecked = "PostgreSQL does not record query times, because pg_stat_statements is off. To turn it on, "
                     + "add pg_stat_statements to shared_preload_libraries, restart PostgreSQL, "
@@ -26,14 +26,14 @@ public static class SlowQueries
 
         if (!isCreated)
         {
-            return new CheckResult(Title)
+            return new CheckResult(Title, Importance.High)
             {
                 NotChecked = "The server records query times, but this database cannot show them yet. "
                     + "Run \"create extension pg_stat_statements;\" in it.",
             };
         }
 
-        var findings = await session.QueryAsync(SqlFile.Read("slow_queries.sql"), row =>
+        var findings = await session.QueryAsync(EmbeddedFile.Read("slow_queries.sql"), row =>
         {
             var query = row.GetString(0);
             var calls = row.GetString(1);
@@ -56,7 +56,7 @@ public static class SlowQueries
                     """);
         });
 
-        return new CheckResult(Title)
+        return new CheckResult(Title, Importance.High)
         {
             Findings = findings,
             Notes = seesAllQueries

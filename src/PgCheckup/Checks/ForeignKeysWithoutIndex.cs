@@ -6,7 +6,7 @@ public static class ForeignKeysWithoutIndex
 
     public static async Task<CheckResult> RunAsync(ReadOnlySession session)
     {
-        var findings = await session.QueryAsync(SqlFile.Read("foreign_keys_without_index.sql"), row =>
+        var findings = await session.QueryAsync(EmbeddedFile.Read("foreign_keys_without_index.sql"), row =>
         {
             var table = row.GetString(0);
             var constraint = row.GetString(1);
@@ -31,6 +31,6 @@ public static class ForeignKeysWithoutIndex
                 Sql: sql);
         });
 
-        return new CheckResult(Title) { Findings = findings };
+        return new CheckResult(Title, Importance.High) { Findings = findings };
     }
 }

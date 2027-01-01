@@ -6,7 +6,7 @@ public static class DuplicateIndexes
 
     public static async Task<CheckResult> RunAsync(ReadOnlySession session)
     {
-        var findings = await session.QueryAsync(SqlFile.Read("duplicate_indexes.sql"), row =>
+        var findings = await session.QueryAsync(EmbeddedFile.Read("duplicate_indexes.sql"), row =>
         {
             var index = row.GetString(0);
             var table = row.GetString(1);
@@ -24,6 +24,6 @@ public static class DuplicateIndexes
                     """);
         });
 
-        return new CheckResult(Title) { Findings = findings };
+        return new CheckResult(Title, Importance.Medium) { Findings = findings };
     }
 }
