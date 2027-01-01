@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/PgCheckup/PgCheckup.csproj" />
+  <Project Path="tests/PgCheckup.Tests/PgCheckup.Tests.csproj" />
+</Solution>
