@@ -49,6 +49,7 @@ public static class HtmlReport
         <li>This report can contain private data, such as the text of your queries. Read it before you share it.</li>
         </ul>
         <p><a href="#top">Back to the summary</a></p>
+        <p class="project"><a href="https://github.com/steve-nakjevski/pg-checkup">pg-checkup on GitHub</a></p>
         </div>
         </footer>
         <script>

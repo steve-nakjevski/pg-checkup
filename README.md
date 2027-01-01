@@ -3,6 +3,12 @@
 A small command line health check for PostgreSQL. It only reads and never changes the database.
 It writes one HTML report that you can open in any browser, also on a phone.
 
+**[Open the sample report](https://steve-nakjevski.github.io/pg-checkup/)**
+
+[![The top of the sample report: 5 problems found, a list of the six checks, and the first slow query with SQL to review](sample/screenshot.png)](https://steve-nakjevski.github.io/pg-checkup/)
+
+The sample comes from the demo database in this repo. All data in it is invented.
+
 It looks for:
 
 - slow queries

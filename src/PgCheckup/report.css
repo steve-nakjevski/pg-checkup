@@ -97,6 +97,7 @@ footer { padding: 36px 0 48px; background: var(--tint); }
 footer h2 { margin-bottom: 12px; font-size: 20px; }
 footer li { max-width: 75ch; margin-bottom: 6px; }
 footer p { margin-top: 20px; }
+footer .project { font-size: 14px; }
 
 @media (max-width: 820px) {
   header .page, article { grid-template-columns: minmax(0, 1fr); }
